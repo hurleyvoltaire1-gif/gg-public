@@ -1,0 +1,22 @@
+name: tennis-upsets
+on:
+  schedule:
+    - cron: "13 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: tennis-upsets
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: seen.json
+          key: seen-${{ github.run_id }}
+          restore-keys: seen-
+      - run: python upsets.py
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
