@@ -1,0 +1,23 @@
+name: tennis-watch
+on:
+  workflow_dispatch:
+    inputs:
+      player:
+        description: "Player last name"
+        required: true
+      fair:
+        description: "Fair chance % from the report (optional)"
+        required: false
+permissions:
+  contents: read
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 310
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tennis_watch.py "$PLAYER" "$FAIR"
+        env:
+          PLAYER: ${{ inputs.player }}
+          FAIR: ${{ inputs.fair }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
