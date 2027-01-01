@@ -1,0 +1,22 @@
+name: odds-alert
+on:
+  schedule:
+    - cron: "7 16,23 * * *"   # about 10am, 1pm, 4pm, 6pm Eastern (winter)
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send a test message only"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python odds_alert.py ${{ inputs.test && '--test' || '' }}
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
