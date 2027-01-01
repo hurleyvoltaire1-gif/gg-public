@@ -1,0 +1,30 @@
+name: prizepicks
+on:
+  schedule:
+    - cron: "23 13 * * *"
+    - cron: "40 22 * * *"
+    - cron: "37 16 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: prizepicks
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python prizepicks.py
+        env:
+          MODE: ${{ github.event.schedule == '23 13 * * *' && 'grade' || 'scan' }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      - name: Save pick history
+        if: always()
+        run: |
+          if [ -f data/picks.json ]; then
+            git config user.name "17-bot"
+            git config user.email "17-bot@users.noreply.github.com"
+            git add data
+            git diff --cached --quiet || (git commit -m "Update pick history" && git pull --rebase && git push)
+          fi
