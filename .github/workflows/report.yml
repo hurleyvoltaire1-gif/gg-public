@@ -1,0 +1,20 @@
+name: tennis-report
+on:
+  push:
+    paths: ["reports/**"]
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git diff --name-only --diff-filter=AM "$BEFORE" "$GITHUB_SHA" -- reports/ > new.txt
+          if [ -s new.txt ]; then python report.py $(cat new.txt); fi
+        env:
+          BEFORE: ${{ github.event.before }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
