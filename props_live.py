@@ -50,7 +50,7 @@ def leg_line(name, stat, line, row, state, elapsed, margin):
     tag = f"{name} {line}+ {stat}"
     if row["dnp"]:
         return f"\u26aa {tag}: has not played"
-    have, mins, fouls = num(row.get(stat)), num(row.get("MIN")), num(row.get("PF"))
+    have, mins, fouls = num(str(row.get(stat, "")).split("-")[0]), num(row.get("MIN")), num(row.get("PF"))
     if have >= line:
         return f"\u2705 {tag}: HIT with {have}"
     if state == "post":
@@ -121,9 +121,9 @@ def main():
         seen = json.load(open("live_seen.json"))
     except Exception:
         seen = {}
-    if "_on" not in seen:
+    if seen.get("_on") != date:
         post("Live tracker is on", ["Updates for your stat sheet at 6:00 and the end of every quarter."])
-        seen["_on"] = 1
+        seen["_on"] = date
     end = time.time() + float(os.environ.get("HOURS") or 5.8) * 3600
     while time.time() < end:
         try:
