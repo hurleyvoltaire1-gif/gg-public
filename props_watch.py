@@ -51,6 +51,8 @@ def main():
         seen = json.load(open("props_seen.json"))
     except Exception:
         seen = {}
+    if seen.get("_day") != sheet["day"]:
+        seen = {"_day": sheet["day"]}
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M")
     legs = [l for l in sheet["legs"] if l[5] > now]
     if not legs:
@@ -84,7 +86,10 @@ def main():
         time.sleep(1)
     print(f"{len(table)} lines priced, {missing} not found on Kalshi")
     if "_summary" not in seen:
-        post("Watching your stat sheet", table + [f"{missing} lines not found on Kalshi yet."])
+        rows = table + [f"{missing} lines not found on Kalshi yet."]
+        for i in range(0, len(rows), 40):
+            post("Watching your stat sheet", rows[i:i + 40])
+            time.sleep(1)
         seen["_summary"] = 1 if table else None
         if not table:
             del seen["_summary"]
