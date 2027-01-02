@@ -179,7 +179,8 @@ def roi_report(slips, now):
                     "These are not your own entries, and your app payout may differ."]
 
 # ---------- scanning ----------
-def fair_picks(event):
+def fair_picks(event, tally=None):
+    tally = [0, 0, 0.0] if tally is None else tally
     """Every PrizePicks line that at least MIN_BOOKS sportsbooks also price."""
     lines, prices = {}, {}
     for book in event.get("bookmakers", []):
@@ -192,6 +193,7 @@ def fair_picks(event):
                 else:
                     prices.setdefault(key, {}).setdefault(book["key"], {})[o["name"]] = o["price"]
     out = []
+    tally[0] += len(lines)
     for key in lines:
         overs = []
         for sides in prices.get(key, {}).values():
@@ -201,6 +203,8 @@ def fair_picks(event):
         if len(overs) < MIN_BOOKS:
             continue
         over = sum(overs) / len(overs)
+        tally[1] += 1
+        tally[2] = max(tally[2], over, 1 - over)
         side, chance = ("More", over) if over >= 0.5 else ("Less", 1 - over)
         if chance >= LOG_CHANCE:
             stat, player, point = key
@@ -262,6 +266,7 @@ def scan(history, key, now):
     print("slate", slate, "credits left", remaining, "budget", budget)
     minimum, skip = lessons(history)
     found, used, checked = [], 0, 0
+    tally = [0, 0, 0.0]
     while used < budget and any(queues.values()):
         for name, queue in queues.items():
             if not queue or used >= budget:
@@ -284,11 +289,14 @@ def scan(history, key, now):
             checked += 1
             books = sorted(b["key"] for b in data.get("bookmakers", []))
             print(e["away_team"], "at", e["home_team"], "books:", books)
-            for p in fair_picks(data):
+            for p in fair_picks(data, tally):
                 p.update(sport=name, start=e["commence_time"], game=e["id"],
                          teams=[e["away_team"], e["home_team"]])
                 found.append(p)
     print(f"checked {checked} games, used {used} credits, {len(found)} picks logged")
+    seen_line = (f"PrizePicks lines: {tally[0]}. Priced by {MIN_BOOKS}+ sportsbooks at the same number: "
+                 f"{tally[1]}. Best chance: {tally[2]:.1%}.")
+    print(seen_line)
     known = {(p["game"], p["player"], p["stat"]) for p in history}
     history += [p for p in found if (p["game"], p["player"], p["stat"]) not in known]
     good = [p for p in found if p["chance"] >= minimum]
@@ -305,7 +313,7 @@ def scan(history, key, now):
              "Check each line and the payout in the app first. An estimate, not a sure thing."])
     else:
         post("PrizePicks: no 3-pick right now",
-             [f"Checked {checked} games. Fewer than three picks from different games cleared {minimum:.0%}."]
+             [f"Checked {checked} games. Fewer than three picks from different games cleared {minimum:.0%}.", seen_line]
              + [label(p) for p in sorted(good, reverse=True, key=lambda x: x["chance"])[:3]])
 
 def main():
