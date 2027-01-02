@@ -1,11 +1,10 @@
 name: props-live
 on:
   schedule:
-    - cron: "17 20 1 1 *"
-    - cron: "47 21 1 1 *"
-    - cron: "7 1 2 1 *"
-    - cron: "37 2 2 1 *"
-    - cron: "30 7 2 1 *"
+    - cron: "17 16 2 1 *"
+    - cron: "47 20 2 1 *"
+    - cron: "7 0 3 1 *"
+    - cron: "37 3 3 1 *"
   workflow_dispatch:
     inputs:
       test_date:
@@ -25,12 +24,8 @@ jobs:
           path: live_seen.json
           key: live-${{ github.run_id }}
           restore-keys: live-
-      - run: |
-          test -n "$TEST_DATE" || python -u watch_list.py &
-          python -u props_live.py
-          wait
+      - run: python -u props_live.py
         env:
-          PLAYERS: "Arthur Fils;Holger Rune;Jiri Lehecka"
           HOURS: "5.8"
           TEST_DATE: ${{ inputs.test_date }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
